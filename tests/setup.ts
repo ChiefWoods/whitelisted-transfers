@@ -52,17 +52,6 @@ export async function getSetup(
   return { litesvm, program };
 }
 
-export function fundedSystemAccountInfo(
-  lamports: number = LAMPORTS_PER_SOL
-): AccountInfoBytes {
-  return {
-    lamports,
-    data: Buffer.alloc(0),
-    owner: SystemProgram.programId,
-    executable: false,
-  };
-}
-
 export async function expectAnchorError(error: Error, code: string) {
   expect(error).toBeInstanceOf(AnchorError);
   const { errorCode } = (error as AnchorError).error;

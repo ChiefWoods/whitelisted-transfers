@@ -2,10 +2,14 @@ import { Program } from "@coral-xyz/anchor";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { LiteSVM } from "litesvm";
 import { Whitelisted } from "../target/types/whitelisted";
-import { Keypair, PublicKey, AccountInfo } from "@solana/web3.js";
+import {
+  Keypair,
+  PublicKey,
+  AccountInfo,
+  LAMPORTS_PER_SOL,
+} from "@solana/web3.js";
 import {
   expectAnchorError,
-  fundedSystemAccountInfo,
   getSetup,
   initAtaWithTransferHook,
   initMintWithTransferHook,
@@ -40,14 +44,11 @@ describe("whitelisted", () => {
   );
 
   beforeAll(async () => {
-    ({ litesvm, program } = await getSetup([
-      ...[admin, address1, address2, address3].map((kp) => {
-        return {
-          pubkey: kp.publicKey,
-          account: fundedSystemAccountInfo(),
-        };
-      }),
-    ]));
+    ({ litesvm, program } = await getSetup());
+
+    [admin, address1, address2, address3].forEach((kp) => {
+      litesvm.airdrop(kp.publicKey, BigInt(LAMPORTS_PER_SOL));
+    });
 
     mint = await initMintWithTransferHook(
       litesvm,
