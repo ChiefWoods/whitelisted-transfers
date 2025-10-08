@@ -6,6 +6,6 @@ pub enum WhitelistedError {
     InvalidAdmin,
     #[msg("Transfer hook cannot be directly invoked")]
     NotTransferring,
-    #[msg("Owner is not whitelisted")]
-    OwnerNotWhitelisted,
+    #[msg("Address is blocked from transferring tokens")]
+    AddressBlocked,
 }

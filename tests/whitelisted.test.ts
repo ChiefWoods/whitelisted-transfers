@@ -1,6 +1,6 @@
 import { Program } from "@coral-xyz/anchor";
 import { beforeAll, describe, expect, test } from "bun:test";
-import { LiteSVM } from "litesvm";
+import { FailedTransactionMetadata, LiteSVM } from "litesvm";
 import { Whitelisted } from "../target/types/whitelisted";
 import {
   Keypair,
@@ -12,11 +12,10 @@ import {
   expectAnchorError,
   getSetup,
   initAtaWithTransferHook,
-  initMintWithTransferHook,
   sendTransaction,
 } from "./setup";
-import { getWhitelistPda } from "./pda";
-import { fetchWhitelistAcc } from "./accounts";
+import { getConfigPda, getWhitelistPda } from "./pda";
+import { fetchConfigAcc, fetchWhitelistAcc } from "./accounts";
 import {
   createTransferCheckedWithTransferHookInstruction,
   getAccount,
@@ -33,120 +32,165 @@ describe("whitelisted", () => {
     program: Program<Whitelisted>;
   };
 
-  let whitelistPda: PublicKey;
-  let mint: PublicKey;
+  const configPda = getConfigPda();
+
   let ata1: PublicKey;
   let ata2: PublicKey;
+  let whitelist1Pda: PublicKey;
+  let whitelist2Pda: PublicKey;
 
   const admin = Keypair.generate();
-  const [address1, address2, address3] = Array.from({ length: 3 }, () =>
+  const mint: Keypair = Keypair.generate();
+  const [address1, address2] = Array.from({ length: 2 }, () =>
     Keypair.generate()
   );
 
   beforeAll(async () => {
     ({ litesvm, program } = await getSetup());
 
-    [admin, address1, address2, address3].forEach((kp) => {
+    [admin, address1, address2].forEach((kp) => {
       litesvm.airdrop(kp.publicKey, BigInt(LAMPORTS_PER_SOL));
     });
 
-    mint = await initMintWithTransferHook(
-      litesvm,
-      program,
-      MINT_DECIMALS,
-      100n
-    );
-    ata1 = await initAtaWithTransferHook(
-      litesvm,
-      mint,
-      address1.publicKey,
-      10n
-    );
-    ata2 = await initAtaWithTransferHook(litesvm, mint, address2.publicKey, 0n);
+    whitelist1Pda = getWhitelistPda(address1.publicKey);
+    whitelist2Pda = getWhitelistPda(address2.publicKey);
+  });
 
-    whitelistPda = getWhitelistPda(program);
+  test("initialize config", async () => {
+    await program.methods
+      .initializeConfig()
+      .accounts({
+        admin: admin.publicKey,
+      })
+      .signers([admin])
+      .rpc();
+
+    const configAcc = await fetchConfigAcc(program, configPda);
+
+    expect(configAcc.admin).toStrictEqual(admin.publicKey);
   });
 
   test("initialize whitelist", async () => {
-    const addresses = [
+    await Promise.all(
+      [address1, address2].map(async (addr) => {
+        await program.methods
+          .initializeWhitelist()
+          .accounts({
+            payer: admin.publicKey,
+            whitelistedAddress: addr.publicKey,
+          })
+          .signers([admin])
+          .rpc();
+      })
+    );
+
+    const whitelistAcc = await fetchWhitelistAcc(program, whitelist1Pda);
+
+    expect(whitelistAcc.address).toStrictEqual(address1.publicKey);
+  });
+
+  test("initialize mint", async () => {
+    await program.methods
+      .initializeMint()
+      .accounts({
+        mint: mint.publicKey,
+        payer: admin.publicKey,
+      })
+      .signers([admin, mint])
+      .rpc();
+
+    const mintAcc = litesvm.getAccount(mint.publicKey);
+
+    expect(mintAcc).not.toBeNull();
+
+    ata1 = await initAtaWithTransferHook(
+      litesvm,
+      mint.publicKey,
       address1.publicKey,
+      10n
+    );
+    ata2 = await initAtaWithTransferHook(
+      litesvm,
+      mint.publicKey,
       address2.publicKey,
-      address3.publicKey,
-    ];
-
-    await program.methods
-      .initializeWhitelist(addresses)
-      .accounts({
-        admin: admin.publicKey,
-      })
-      .signers([admin])
-      .rpc();
-
-    const whitelistAcc = await fetchWhitelistAcc(program, whitelistPda);
-
-    expect(whitelistAcc.admin).toStrictEqual(admin.publicKey);
-    expect(whitelistAcc.addresses).toStrictEqual(addresses);
-  });
-
-  test("add to whitelist", async () => {
-    const address4 = Keypair.generate();
-    const isAdd = true;
-
-    await program.methods
-      .updateWhitelist([address4.publicKey], isAdd)
-      .accounts({
-        admin: admin.publicKey,
-      })
-      .signers([admin])
-      .rpc();
-
-    const whitelistAcc = await fetchWhitelistAcc(program, whitelistPda);
-
-    expect(whitelistAcc.addresses).toContainEqual(address4.publicKey);
-  });
-
-  test("remove from whitelist", async () => {
-    const addressToRemove = address3.publicKey;
-    const isAdd = false;
-
-    await program.methods
-      .updateWhitelist([addressToRemove], isAdd)
-      .accounts({
-        admin: admin.publicKey,
-      })
-      .signers([admin])
-      .rpc();
-
-    const whitelistAcc = await fetchWhitelistAcc(program, whitelistPda);
-
-    expect(whitelistAcc.addresses).not.toContainEqual(addressToRemove);
+      0n
+    );
   });
 
   test("initialize extra account meta list", async () => {
     await program.methods
       .initializeExtraAccountMetaList()
       .accounts({
-        mint,
+        mint: mint.publicKey,
         payer: admin.publicKey,
+        whitelistedAddress: address1.publicKey,
       })
       .signers([admin])
       .rpc();
 
     const extraAccountMetaPda = getExtraAccountMetaAddress(
-      mint,
+      mint.publicKey,
       program.programId
     );
     const extraAccountMetaAcc = litesvm.getAccount(extraAccountMetaPda);
-    const extraAccountMeta = getExtraAccountMetas(
+    const extraAccountMetas = getExtraAccountMetas(
       extraAccountMetaAcc as AccountInfo<Buffer>
     );
-    const cfg = extraAccountMeta[0].addressConfig;
-    // 1 byte for discriminator
-    // 1 byte for length
-    // rest is data
-    const seedLength = cfg[1];
-    const seed = Buffer.from(cfg.slice(2, 2 + seedLength)).toString("utf8");
-    expect(seed).toEqual("whitelist");
+
+    expect(new PublicKey(extraAccountMetas[0].addressConfig)).toStrictEqual(
+      whitelist1Pda
+    );
+    expect(new PublicKey(extraAccountMetas[1].addressConfig)).toStrictEqual(
+      address1.publicKey
+    );
+  });
+
+  test("block whitelist", async () => {
+    const address = address1.publicKey;
+
+    // block address
+    await program.methods
+      .updateWhitelist(true)
+      .accountsPartial({
+        admin: admin.publicKey,
+        whitelistedAddress: address,
+      })
+      .signers([admin])
+      .rpc();
+
+    const whitelistAcc = await fetchWhitelistAcc(program, whitelist1Pda);
+
+    expect(whitelistAcc.isBlocked).toBeTrue();
+
+    // transfer hook should fail
+    const ix = await createTransferCheckedWithTransferHookInstruction(
+      program.provider.connection,
+      ata1,
+      mint.publicKey,
+      ata2,
+      address1.publicKey,
+      2n,
+      MINT_DECIMALS,
+      [],
+      null,
+      TOKEN_2022_PROGRAM_ID
+    );
+
+    const txMeta = sendTransaction(litesvm, [ix], address1.publicKey, [
+      address1,
+    ]);
+
+    expect(txMeta).toBeInstanceOf(FailedTransactionMetadata);
+
+    // unblock address
+    await program.methods
+      .updateWhitelist(false)
+      .accountsPartial({
+        admin: admin.publicKey,
+        whitelistedAddress: address,
+      })
+      .signers([admin])
+      .rpc();
   });
 
   test("trigger transfer hook", async () => {
@@ -171,7 +215,7 @@ describe("whitelisted", () => {
     const ix = await createTransferCheckedWithTransferHookInstruction(
       program.provider.connection,
       ata1,
-      mint,
+      mint.publicKey,
       ata2,
       address1.publicKey,
       amount,
@@ -210,9 +254,10 @@ describe("whitelisted", () => {
         .transferHook(new BN(3))
         .accounts({
           destinationToken: ata2,
-          mint,
+          mint: mint.publicKey,
           owner: address1.publicKey,
           sourceToken: ata1,
+          whitelistedAddress: address1.publicKey,
         })
         .instruction();
 

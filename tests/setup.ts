@@ -2,7 +2,6 @@ import {
   Keypair,
   LAMPORTS_PER_SOL,
   PublicKey,
-  SystemProgram,
   Transaction,
   TransactionInstruction,
   Signer,
@@ -68,7 +67,7 @@ export function sendTransaction(
   tx.recentBlockhash = litesvm.latestBlockhash();
   tx.feePayer = payer;
   tx.sign(...signers);
-  litesvm.sendTransaction(tx);
+  return litesvm.sendTransaction(tx);
 }
 
 export async function initMintWithTransferHook<T extends Idl>(

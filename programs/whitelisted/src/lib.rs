@@ -21,19 +21,20 @@ pub mod whitelisted {
 
     use super::*;
 
-    pub fn initialize_whitelist(
-        ctx: Context<InitializeWhitelist>,
-        addresses: Vec<Pubkey>,
-    ) -> Result<()> {
-        InitializeWhitelist::handler(ctx, addresses)
+    pub fn initialize_config(ctx: Context<InitializeConfig>) -> Result<()> {
+        InitializeConfig::handler(ctx)
     }
 
-    pub fn update_whitelist(
-        ctx: Context<UpdateWhitelist>,
-        addresses: Vec<Pubkey>,
-        is_add: bool,
-    ) -> Result<()> {
-        UpdateWhitelist::handler(ctx, addresses, is_add)
+    pub fn initialize_whitelist(ctx: Context<InitializeWhitelist>) -> Result<()> {
+        InitializeWhitelist::handler(ctx)
+    }
+
+    pub fn update_whitelist(ctx: Context<UpdateWhitelist>, is_blocked: bool) -> Result<()> {
+        UpdateWhitelist::handler(ctx, is_blocked)
+    }
+
+    pub fn initialize_mint(_ctx: Context<InitializeMint>) -> Result<()> {
+        InitializeMint::handler()
     }
 
     #[instruction(discriminator = InitializeExtraAccountMetaListInstruction::SPL_DISCRIMINATOR_SLICE)]

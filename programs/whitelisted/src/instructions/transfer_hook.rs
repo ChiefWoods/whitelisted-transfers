@@ -33,10 +33,12 @@ pub struct TransferHook<'info> {
     )]
     pub extra_account_meta_list: UncheckedAccount<'info>,
     #[account(
-        seeds = [WHITELIST_SEED],
+        seeds = [WHITELIST_SEED, whitelisted_address.key().as_ref()],
         bump = whitelist.bump,
     )]
     pub whitelist: Account<'info, Whitelist>,
+    /// CHECK: Authority of token account
+    pub whitelisted_address: UncheckedAccount<'info>,
 }
 
 impl<'info> TransferHook<'info> {
@@ -59,11 +61,8 @@ impl<'info> TransferHook<'info> {
         ctx.accounts.check_is_transferring()?;
 
         require!(
-            ctx.accounts
-                .whitelist
-                .addresses
-                .contains(ctx.accounts.owner.key),
-            WhitelistedError::OwnerNotWhitelisted
+            !ctx.accounts.whitelist.is_blocked,
+            WhitelistedError::AddressBlocked
         );
 
         Ok(())
