@@ -33,12 +33,10 @@ pub struct TransferHook<'info> {
     )]
     pub extra_account_meta_list: UncheckedAccount<'info>,
     #[account(
-        seeds = [WHITELIST_SEED, whitelisted_address.key().as_ref()],
+        seeds = [WHITELIST_SEED, owner.key().as_ref()],
         bump = whitelist.bump,
     )]
     pub whitelist: Account<'info, Whitelist>,
-    /// CHECK: Authority of token account
-    pub whitelisted_address: UncheckedAccount<'info>,
 }
 
 impl<'info> TransferHook<'info> {

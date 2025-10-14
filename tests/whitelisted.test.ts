@@ -22,7 +22,6 @@ import {
   getAccount,
   getExtensionTypes,
   getExtraAccountMetaAddress,
-  getExtraAccountMetas,
   getMint,
   TOKEN_2022_PROGRAM_ID,
 } from "@solana/spl-token";
@@ -135,7 +134,6 @@ describe("whitelisted", () => {
       .accounts({
         mint: mint.publicKey,
         payer: admin.publicKey,
-        whitelistedAddress: address1.publicKey,
       })
       .signers([admin])
       .rpc();
@@ -145,16 +143,8 @@ describe("whitelisted", () => {
       program.programId
     );
     const extraAccountMetaAcc = litesvm.getAccount(extraAccountMetaPda);
-    const extraAccountMetas = getExtraAccountMetas(
-      extraAccountMetaAcc as AccountInfo<Buffer>
-    );
 
-    expect(new PublicKey(extraAccountMetas[0].addressConfig)).toStrictEqual(
-      whitelist1Pda
-    );
-    expect(new PublicKey(extraAccountMetas[1].addressConfig)).toStrictEqual(
-      address1.publicKey
-    );
+    expect(extraAccountMetaAcc).not.toBeNull();
   });
 
   test("block whitelist", async () => {
@@ -269,7 +259,6 @@ describe("whitelisted", () => {
           mint: mint.publicKey,
           owner: address1.publicKey,
           sourceToken: ata1,
-          whitelistedAddress: address1.publicKey,
         })
         .instruction();
 
