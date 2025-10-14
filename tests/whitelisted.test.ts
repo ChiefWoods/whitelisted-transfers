@@ -18,9 +18,12 @@ import { getConfigPda, getWhitelistPda } from "./pda";
 import { fetchConfigAcc, fetchWhitelistAcc } from "./accounts";
 import {
   createTransferCheckedWithTransferHookInstruction,
+  ExtensionType,
   getAccount,
+  getExtensionTypes,
   getExtraAccountMetaAddress,
   getExtraAccountMetas,
+  getMint,
   TOKEN_2022_PROGRAM_ID,
 } from "@solana/spl-token";
 import { MINT_DECIMALS } from "./constants";
@@ -99,9 +102,18 @@ describe("whitelisted", () => {
       .signers([admin, mint])
       .rpc();
 
-    const mintAcc = litesvm.getAccount(mint.publicKey);
+    const mintAcc = await getMint(
+      program.provider.connection,
+      mint.publicKey,
+      null,
+      TOKEN_2022_PROGRAM_ID
+    );
 
-    expect(mintAcc).not.toBeNull();
+    expect(mintAcc.mintAuthority).toStrictEqual(admin.publicKey);
+
+    const [extensions] = getExtensionTypes(mintAcc.tlvData);
+
+    expect(extensions).toBe(ExtensionType.TransferHook);
 
     ata1 = await initAtaWithTransferHook(
       litesvm,
