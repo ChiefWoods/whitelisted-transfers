@@ -11,22 +11,6 @@ Whitelist transfers for [Turbin3 Accelerated Builders Cohort](https://turbin3.or
 - [![Rust](https://img.shields.io/badge/Rust-f75008?style=for-the-badge&logo=rust)](https://www.rust-lang.org/)
 - [![TypeScript](https://img.shields.io/badge/TypeScript-ffffff?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
 
-### Libraries
-
-- [@coral-xyz/anchor](https://www.anchor-lang.com/)
-- [@solana/web3.js](https://solana-foundation.github.io/solana-web3.js/)
-- [@solana/spl-token](https://solana-labs.github.io/solana-program-library/token/js/)
-- [litesvm](https://github.com/LiteSVM/litesvm/tree/master/crates/node-litesvm)
-- [anchor-litesvm](https://github.com/LiteSVM/anchor-litesvm/)
-
-### Crates
-
-- [anchor-lang](https://docs.rs/anchor-lang)
-- [anchor-spl](https://docs.rs/anchor-spl)
-- [spl-discriminator](https://docs.rs/spl-discriminator)
-- [spl-tlv-account-resolution](https://docs.rs/spl-tlv-account-resolution)
-- [spl-transfer-hook-interface](https://docs.rs/spl-transfer-hook-interface)
-
 ### Test Runner
 
 - [![Bun](https://img.shields.io/badge/Bun-000?style=for-the-badge&logo=bun)](https://bun.sh/)
