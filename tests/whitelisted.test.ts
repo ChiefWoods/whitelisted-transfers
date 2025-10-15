@@ -22,6 +22,7 @@ import {
   getAccount,
   getExtensionTypes,
   getExtraAccountMetaAddress,
+  getExtraAccountMetas,
   getMint,
   TOKEN_2022_PROGRAM_ID,
 } from "@solana/spl-token";
@@ -143,8 +144,17 @@ describe("whitelisted", () => {
       program.programId
     );
     const extraAccountMetaAcc = litesvm.getAccount(extraAccountMetaPda);
+    const extraAccountMetas = getExtraAccountMetas(
+      extraAccountMetaAcc as AccountInfo<Buffer>
+    );
 
-    expect(extraAccountMetaAcc).not.toBeNull();
+    expect(extraAccountMetas.length).toBe(1);
+
+    const extraAccountMeta = extraAccountMetas[0];
+
+    expect(extraAccountMeta.discriminator).toBe(1);
+    expect(extraAccountMeta.isSigner).toBeFalse();
+    expect(extraAccountMeta.isWritable).toBeFalse();
   });
 
   test("block whitelist", async () => {
